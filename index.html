@@ -335,6 +335,10 @@
                         <i class="fa-solid fa-store"></i> 상점 열기
                     </button>
                 </div>
+                <button id="btn-daily-attendance" class="w-full py-3 rounded-2xl border border-amber-400/60 bg-gradient-to-r from-amber-500/20 via-yellow-500/15 to-orange-500/20 text-amber-100 font-black text-sm flex flex-col items-center justify-center gap-1 shadow-lg">
+                    <span>🎁 매일 출석 이벤트 받기</span>
+                    <span id="daily-attendance-status" class="text-[11px] text-amber-200">오늘 보상: 🪙 500 코인 · 👑 왕관 1개 · 🏆 트로피 1개</span>
+                </button>
                 <button id="btn-online-entry" class="w-full py-3 glass-panel text-cyan-200 font-black text-sm rounded-2xl border border-cyan-500/40 flex items-center justify-center gap-2">
                     <i class="fa-solid fa-earth-asia"></i> 친구와 온라인 입장
                 </button>
@@ -1318,7 +1322,39 @@
             const onlineBtn = document.getElementById('btn-online-entry');
             // 온라인 로비는 처음부터 입장할 수 있습니다.
             if (onlineBtn) { onlineBtn.disabled = false; onlineBtn.innerHTML = '<i class="fa-solid fa-earth-asia"></i> 친구와 온라인 입장'; }
+            refreshDailyAttendanceStatus();
             refreshStartStageSelect();
+        }
+        function getLocalDateKey() {
+            const now = new Date();
+            return `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')}`;
+        }
+        function refreshDailyAttendanceStatus() {
+            const button = document.getElementById('btn-daily-attendance');
+            const status = document.getElementById('daily-attendance-status');
+            if (!button || !status) return;
+            const claimed = dailyAttendanceDate === getLocalDateKey();
+            status.textContent = claimed
+                ? '✅ 오늘 출석 완료! 내일 다시 보상을 받을 수 있어요.'
+                : '오늘 보상: 🪙 500 코인 · 👑 왕관 1개 · 🏆 트로피 1개';
+            button.disabled = claimed;
+            button.classList.toggle('opacity-60', claimed);
+        }
+        function claimDailyAttendance() {
+            const today = getLocalDateKey();
+            if (dailyAttendanceDate === today) {
+                showToast('오늘 출석 보상은 이미 받았습니다. 내일 다시 와 주세요!');
+                refreshDailyAttendanceStatus();
+                return;
+            }
+            totalCoins += 500;
+            totalCrowns += 1;
+            totalTrophies += 1;
+            dailyAttendanceDate = today;
+            updateHud();
+            saveGame();
+            showToast('🎉 출석 완료! 500 코인 · 왕관 1개 · 트로피 1개 획득!');
+            refreshDailyAttendanceStatus();
         }
         function refreshStartStageSelect() {
             const select = document.getElementById('start-stage-select');
@@ -1347,6 +1383,7 @@
                     totalTrophies, totalCrowns, auroraLevel, totalCoins, coinMultiplier, speedBoostMult, revivalTickets,
                     prices, selectedSkinId: selectedSkin.id,
                     skins: SKINS.map(x => ({id:x.id, unlocked:x.unlocked})), maxUnlockedSeq, completedStages, completedBossStages,
+                    dailyAttendanceDate,
                     nickname: document.getElementById('player-nickname-input').value
                 }));
             } catch (e) { console.warn('저장 공간을 사용할 수 없습니다.', e); }
@@ -1362,6 +1399,7 @@
                 coinMultiplier = d.coinMultiplier === 2 ? 2 : 1;
                 speedBoostMult = Math.max(1, Math.min(2.5, Number(d.speedBoostMult) || 1));
                 revivalTickets = Math.max(0, Number(d.revivalTickets) || 0);
+                dailyAttendanceDate = typeof d.dailyAttendanceDate === 'string' ? d.dailyAttendanceDate : '';
                 prices = {coin2x: Math.max(100, Number(d.prices?.coin2x) || 100), speedUp: Math.max(100, Number(d.prices?.speedUp) || 100)};
                 maxUnlockedSeq = Math.max(0, Math.min(100, Number(d.maxUnlockedSeq) || 0));
                 completedStages = Array.isArray(d.completedStages) ? d.completedStages.filter(n => Number.isInteger(n) && n >= 0 && n <= 100) : [];
@@ -1477,6 +1515,7 @@
         // Event listeners
         document.getElementById('btn-mode-normal').addEventListener('click', () => { selectedGameMode = 'normal'; refreshStartStageSelect(); });
         document.getElementById('btn-mode-boss').addEventListener('click', () => { selectedGameMode = 'boss'; refreshStartStageSelect(); });
+        document.getElementById('btn-daily-attendance').addEventListener('click', claimDailyAttendance);
         document.getElementById('btn-start-test').addEventListener('click', () => startStage(Number(document.getElementById('start-stage-select')?.value || 0), selectedGameMode));
         document.getElementById('start-stage-select').addEventListener('change', e => { const cfg=LEVEL_CONFIGS[Number(e.target.value)||0]; document.getElementById('btn-start-test').innerHTML = `<i class="fa-solid fa-play"></i> ${cfg.stageNumber}단계 시작하기`; });
 
