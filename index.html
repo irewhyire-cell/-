@@ -336,8 +336,8 @@
                     </button>
                 </div>
                 <button id="btn-daily-attendance" class="w-full py-3 rounded-2xl border border-amber-400/60 bg-gradient-to-r from-amber-500/20 via-yellow-500/15 to-orange-500/20 text-amber-100 font-black text-sm flex flex-col items-center justify-center gap-1 shadow-lg">
-                    <span>🎁 매일 출석 이벤트 받기</span>
-                    <span id="daily-attendance-status" class="text-[11px] text-amber-200">오늘 보상: 🪙 500 코인 · 👑 왕관 1개 · 🏆 트로피 1개</span>
+                    <span>🎁 50일 연속 출석 이벤트</span>
+                    <span id="daily-attendance-status" class="text-[11px] text-amber-200">1일차부터 보상이 점점 좋아져요!</span>
                 </button>
                 <button id="btn-online-entry" class="w-full py-3 glass-panel text-cyan-200 font-black text-sm rounded-2xl border border-cyan-500/40 flex items-center justify-center gap-2">
                     <i class="fa-solid fa-earth-asia"></i> 친구와 온라인 입장
@@ -1271,6 +1271,7 @@
         // --- UPGRADE PACK: save data, shop, pause, turbo, revive and pointer controls ---
         const SAVE_KEY = 'aquaWarsClassicSave_v2';
         let dailyAttendanceDate = '';
+        let dailyAttendanceDay = 0;
         let maxUnlockedSeq = 0;
         let completedStages = [];
         let completedBossStages = [];
@@ -1330,14 +1331,24 @@
             const now = new Date();
             return `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')}`;
         }
+        function getDailyAttendanceReward(day) {
+            const d = Math.max(1, Math.min(50, Math.trunc(Number(day) || 1)));
+            return {
+                coins: 500 + (d - 1) * 250 + (d === 50 ? 10000 : 0),
+                crowns: d % 5 === 0 ? Math.floor(d / 5) + (d === 50 ? 10 : 0) : (d >= 30 ? 1 : 0),
+                trophies: d % 7 === 0 ? Math.floor(d / 7) + (d === 50 ? 5 : 0) : (d >= 40 ? 1 : 0)
+            };
+        }
         function refreshDailyAttendanceStatus() {
             const button = document.getElementById('btn-daily-attendance');
             const status = document.getElementById('daily-attendance-status');
             if (!button || !status) return;
             const claimed = dailyAttendanceDate === getLocalDateKey();
+            const nextDay = claimed ? dailyAttendanceDay : Math.min(50, dailyAttendanceDay + 1);
+            const reward = getDailyAttendanceReward(nextDay || 1);
             status.textContent = claimed
-                ? '✅ 오늘 출석 완료! 내일 다시 보상을 받을 수 있어요.'
-                : '오늘 보상: 🪙 500 코인 · 👑 왕관 1개 · 🏆 트로피 1개';
+                ? `✅ ${dailyAttendanceDay}일차 출석 완료! 내일 ${dailyAttendanceDay >= 50 ? '이벤트 완주!' : '더 좋은 보상이 기다려요.'}`
+                : `${nextDay}일차 보상: 🪙 ${reward.coins.toLocaleString()} 코인 · 👑 ${reward.crowns} · 🏆 ${reward.trophies}`;
             button.disabled = claimed;
             button.classList.toggle('opacity-60', claimed);
         }
@@ -1348,13 +1359,18 @@
                 refreshDailyAttendanceStatus();
                 return;
             }
-            totalCoins += 500;
-            totalCrowns += 1;
-            totalTrophies += 1;
+            const yesterday = new Date();
+            yesterday.setDate(yesterday.getDate() - 1);
+            const yesterdayKey = `${yesterday.getFullYear()}-${String(yesterday.getMonth()+1).padStart(2,'0')}-${String(yesterday.getDate()).padStart(2,'0')}`;
+            dailyAttendanceDay = dailyAttendanceDate === yesterdayKey ? Math.min(50, dailyAttendanceDay + 1) : 1;
+            const reward = getDailyAttendanceReward(dailyAttendanceDay);
+            totalCoins += reward.coins;
+            totalCrowns += reward.crowns;
+            totalTrophies += reward.trophies;
             dailyAttendanceDate = today;
             updateHud();
             saveGame();
-            showToast('🎉 출석 완료! 500 코인 · 왕관 1개 · 트로피 1개 획득!');
+            showToast(`🎉 ${dailyAttendanceDay}일차 출석! ${reward.coins.toLocaleString()} 코인 · 왕관 ${reward.crowns}개 · 트로피 ${reward.trophies}개 획득!`);
             refreshDailyAttendanceStatus();
         }
         function refreshStartStageSelect() {
@@ -1384,7 +1400,7 @@
                     totalTrophies, totalCrowns, auroraLevel, totalCoins, coinMultiplier, speedBoostMult, revivalTickets,
                     prices, selectedSkinId: selectedSkin.id,
                     skins: SKINS.map(x => ({id:x.id, unlocked:x.unlocked})), maxUnlockedSeq, completedStages, completedBossStages,
-                    dailyAttendanceDate,
+                    dailyAttendanceDate, dailyAttendanceDay,
                     nickname: document.getElementById('player-nickname-input').value
                 }));
             } catch (e) { console.warn('저장 공간을 사용할 수 없습니다.', e); }
@@ -1401,6 +1417,7 @@
                 speedBoostMult = Math.max(1, Math.min(2.5, Number(d.speedBoostMult) || 1));
                 revivalTickets = Math.max(0, Number(d.revivalTickets) || 0);
                 dailyAttendanceDate = typeof d.dailyAttendanceDate === 'string' ? d.dailyAttendanceDate : '';
+                dailyAttendanceDay = Math.max(0, Math.min(50, Number(d.dailyAttendanceDay) || 0));
                 prices = {coin2x: Math.max(100, Number(d.prices?.coin2x) || 100), speedUp: Math.max(100, Number(d.prices?.speedUp) || 100)};
                 maxUnlockedSeq = Math.max(0, Math.min(100, Number(d.maxUnlockedSeq) || 0));
                 completedStages = Array.isArray(d.completedStages) ? d.completedStages.filter(n => Number.isInteger(n) && n >= 0 && n <= 100) : [];
