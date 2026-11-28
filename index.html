@@ -600,6 +600,8 @@
     <!-- GAME LOGIC -->
     <script src="https://cdn.socket.io/4.8.1/socket.io.min.js" crossorigin="anonymous"></script>
     <script>
+        // 실제 전투 좌표 공간은 1000 x 1000이며, 영토 격자는 성능을 위해 70 x 70을 유지합니다.
+        const ARENA_SIZE = 1000;
         const COLS = 70;
         const ROWS = 70;
         const TARGET_PERCENT = 40.0;
@@ -800,10 +802,13 @@
         function initCanvasSize() {
             const viewportWidth = window.visualViewport?.width || window.innerWidth;
             const viewportHeight = window.visualViewport?.height || window.innerHeight;
-            const size = Math.max(240, Math.min(viewportWidth - 16, viewportHeight - 135, 900));
-            canvas.width = size;
-            canvas.height = size;
-            cellSize = canvas.width / COLS;
+            // 1000 x 1000 좌표를 쓰되, 보이는 크기는 현재 기기 화면에 맞춰 축소합니다.
+            const displaySize = Math.max(240, Math.min(viewportWidth - 16, viewportHeight - 135, 900));
+            canvas.width = ARENA_SIZE;
+            canvas.height = ARENA_SIZE;
+            canvas.style.width = `${displaySize}px`;
+            canvas.style.height = `${displaySize}px`;
+            cellSize = ARENA_SIZE / COLS;
         }
         window.addEventListener('resize', initCanvasSize);
         if (window.visualViewport) window.visualViewport.addEventListener('resize', initCanvasSize);
