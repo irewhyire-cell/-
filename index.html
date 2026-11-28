@@ -604,7 +604,7 @@
         const ROWS = 70;
         const TARGET_PERCENT = 40.0;
         const BOSS_SPEED_RATIO = 0.93;
-        const PLAYER_SPEED_MULTIPLIER = 1.12;
+        const PLAYER_SPEED_MULTIPLIER = 1.15;
 
         const LEVEL_CONFIGS = Array.from({ length: 1101 }, (_, i) => {
             const stageNum = 100 - i;
@@ -800,7 +800,7 @@
         function initCanvasSize() {
             const viewportWidth = window.visualViewport?.width || window.innerWidth;
             const viewportHeight = window.visualViewport?.height || window.innerHeight;
-            const size = Math.max(240, Math.min(viewportWidth - 32, viewportHeight - 165, 750));
+            const size = Math.max(240, Math.min(viewportWidth - 16, viewportHeight - 135, 900));
             canvas.width = size;
             canvas.height = size;
             cellSize = canvas.width / COLS;
