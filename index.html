@@ -964,7 +964,7 @@
                 : `적 이동속도 x${displayedEnemySpeed.toFixed(1)}`;
             updateHud();
 
-            spawnWildDrops(25);
+            spawnWildDrops(50);
             spawnFieldCoins(12);
         }
 
@@ -1052,7 +1052,7 @@
                 }
             }
 
-            if (wildDrops.length < 15 && Math.random() < 0.05) spawnWildDrops(1);
+            if (wildDrops.length < 30 && Math.random() < 0.06) spawnWildDrops(1);
             if (fieldCoins.length < 8 && Math.random() < 0.03) spawnFieldCoins(1);
         }
 
